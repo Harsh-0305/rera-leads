@@ -46,11 +46,54 @@ st.markdown("""
         }
 
         /* Crisp white inputs */
-        .stTextInput input, .stSelectbox div[data-baseweb="select"] > div {
+        /* Filter container card */
+        div[data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #FFFFFF !important;
+            border: 1px solid #EAEAE5 !important;
+            border-radius: 16px !important;
+        }
+
+        /* Search bar wrapper & input */
+        div[data-baseweb="input"] {
+            background-color: #F6F6F3 !important;
+            border: 1px solid #E5E5E0 !important;
+            border-radius: 10px !important;
+        }
+        div[data-baseweb="input"]:focus-within {
+            border-color: #141413 !important;
+            background-color: #FFFFFF !important;
+        }
+        div[data-baseweb="input"] input {
+            background-color: transparent !important;
+            color: #141413 !important;
+            font-size: 0.88rem !important;
+        }
+        div[data-baseweb="input"] input::placeholder {
+            color: #8A8A84 !important;
+        }
+
+        /* Dropdown box & popup menu */
+        div[data-baseweb="select"] > div {
+            background-color: #F6F6F3 !important;
             border: 1px solid #E5E5E0 !important;
             border-radius: 10px !important;
             color: #141413 !important;
+            font-size: 0.88rem !important;
+        }
+        div[data-baseweb="select"] svg {
+            fill: #555550 !important;
+        }
+        ul[data-baseweb="menu"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #EAEAE5 !important;
+            border-radius: 10px !important;
+        }
+        ul[data-baseweb="menu"] li {
+            color: #141413 !important;
+            font-size: 0.88rem !important;
+        }
+        ul[data-baseweb="menu"] li:hover {
+            background-color: #F6F6F3 !important;
         }
 
         /* Left Hero Card with soft lime radial glow */
