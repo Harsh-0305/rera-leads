@@ -10,7 +10,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# 2. Custom CSS to replicate the warm-stone + acid-lime minimalist SaaS UI
+# 2. Custom CSS (warm-stone + acid-lime minimalist SaaS UI)
 st.markdown("""
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -21,7 +21,6 @@ st.markdown("""
             color: #141413;
         }
 
-        /* Clean page padding & hide Streamlit chrome */
         .block-container {
             padding-top: 2rem;
             padding-bottom: 3rem;
@@ -60,6 +59,7 @@ st.markdown("""
             border: 1px solid #EAEAE5;
             border-radius: 16px;
             padding: 22px;
+            margin-top: 14px;
             margin-bottom: 14px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
         }
@@ -170,7 +170,7 @@ st.markdown("""
             font-weight: 400;
         }
 
-        /* Lead Card (matches the Pinterest content cards + lime highlight) */
+        /* Lead Card */
         .lead-card {
             background-color: #FFFFFF;
             border: 1px solid #EAEAE5;
@@ -212,20 +212,6 @@ st.markdown("""
             color: #141413;
             line-height: 1.45;
         }
-        .card-actions {
-            display: flex;
-            gap: 8px;
-        }
-        .btn-dark {
-            display: inline-block;
-            background-color: #141413;
-            color: #FFFFFF !important;
-            text-decoration: none !important;
-            font-size: 0.78rem;
-            font-weight: 600;
-            padding: 6px 14px;
-            border-radius: 99px;
-        }
         .btn-outline {
             display: inline-block;
             background-color: #FFFFFF;
@@ -264,35 +250,25 @@ top_left, top_right = st.columns([4, 1])
 with top_left:
     st.markdown("<h2 style='margin:0; font-weight:700; letter-spacing:-0.02em;'>Assam RERA Leads</h2>", unsafe_allow_html=True)
 with top_right:
-    # Placeholder for export button (populated after filtering below)
     export_slot = st.empty()
 
 st.markdown("<hr style='margin: 12px 0 24px 0; border:none; border-top:1px solid #E5E5E0;'>", unsafe_allow_html=True)
 
-# 5. Two-Column Asymmetric Layout (Left Summary | Right Workspace)
+# 5. Two-Column Asymmetric Layout (Left Filters & Summary | Right Card Grid)
 left_col, right_col = st.columns([1, 2.35], gap="large")
 
-# --- RIGHT COLUMN: Filters first so KPIs & Left Panel react dynamically ---
-with right_col:
-    hdr_left, hdr_right = st.columns([1.4, 1])
-    with hdr_left:
-        st.markdown("<h3 style='margin:0; font-weight:700;'>Active Projects</h3>", unsafe_allow_html=True)
-        st.markdown("<div style='font-size:0.85rem; color:#8A8A84; margin-bottom:14px;'>Verified site-office contacts extracted from Assam RERA filings</div>", unsafe_allow_html=True)
-    kpi_slot = hdr_right.empty()
-
-    # Search & Filter Controls
-    f1, f2, f3 = st.columns([2.2, 1.3, 1.0])
-    with f1:
+# --- LEFT COLUMN: Search, Filters, Hero Coverage Card, Top Districts ---
+with left_col:
+    with st.container(border=True):
+        st.markdown("<div style='font-size:0.85rem; font-weight:600; margin-bottom:8px;'>Filter Leads</div>", unsafe_allow_html=True)
         search_query = st.text_input(
             "Search",
-            placeholder="🔍 Search locality, project, or promoter...",
+            placeholder="🔍 Locality, project, or promoter...",
             label_visibility="collapsed",
         )
-    with f2:
         districts = ["All Districts"] + sorted(df["district"].dropna().unique().tolist())
         selected_district = st.selectbox("District", districts, label_visibility="collapsed")
-    with f3:
-        active_only = st.toggle("2026+ Only", value=True)
+        active_only = st.toggle("Active Projects Only (2026+)", value=True)
 
     # Apply Filters
     filtered_df = df.copy()
@@ -308,6 +284,12 @@ with right_col:
         )
         filtered_df = filtered_df[mask]
 
+    total_matching = len(filtered_df)
+    verified_contacts = int(
+        ((filtered_df["site_phone"] != "Not Listed") & (filtered_df["site_phone"] != "Error")).sum()
+    )
+    coverage_pct = round((verified_contacts / total_matching) * 100, 1) if total_matching > 0 else 0.0
+
     # Populate Top-Right Lime Export Button
     csv_data = filtered_df[display_cols].to_csv(index=False).encode("utf-8")
     export_slot.download_button(
@@ -319,95 +301,7 @@ with right_col:
         use_container_width=True,
     )
 
-    # Populate Right-Aligned KPI Numbers
-    total_matching = len(filtered_df)
-    verified_contacts = int(
-        ((filtered_df["site_phone"] != "Not Listed") & (filtered_df["site_phone"] != "Error")).sum()
-    )
-    kpi_slot.markdown(f"""
-        <div class="kpi-row">
-            <div class="kpi-item">
-                <div class="kpi-label">Projects</div>
-                <div class="kpi-value">{total_matching:,}</div>
-            </div>
-            <div class="kpi-item">
-                <div class="kpi-label">Site Contacts</div>
-                <div class="kpi-value">{verified_contacts:,} <span class="kpi-sub">of {total_matching:,}</span></div>
-            </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-    # View Switcher
-    view_mode = st.radio(
-        "View",
-        ["Cards", "Table"],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
-
-    # Render Cards or Table
-    if filtered_df.empty:
-        st.info("No projects match your filters. Try clearing the search box.")
-    elif view_mode == "Cards":
-        cards_df = filtered_df.head(40)
-        if len(filtered_df) > 40:
-            st.caption(f"Showing top 40 of {len(filtered_df)} projects. Use Search or '+ Export CSV' for the full list.")
-
-        c_cols = st.columns(2, gap="medium")
-        for idx, (_, row) in enumerate(cards_df.iterrows()):
-            has_phone = row["site_phone"] not in ("Not Listed", "Error", "")
-            call_btn = (
-                f'<a class="btn-dark" href="tel:+91{row["site_phone"]}">📞 Call Site</a>'
-                if has_phone else ""
-            )
-            pdf_btn = (
-                f'<a class="btn-outline" href="{row["pdf_url"]}" target="_blank">RERA PDF ↗</a>'
-                if row["pdf_url"] else ""
-            )
-            with c_cols[idx % 2]:
-                st.markdown(f"""
-                    <div class="lead-card">
-                        <div class="lead-header">
-                            <div class="lead-name">{row['project_name']}</div>
-                            <div class="lead-meta">Comp: {row['completion_date']}</div>
-                        </div>
-                        <div class="lead-body">
-                            <strong>{row['promoter']}</strong><br>
-                            {row['address']}
-                        </div>
-                        <div class="contact-highlight">
-                            <strong>{row['site_contact_name']}</strong> · {row['site_designation']}<br>
-                            📞 <strong>{row['site_phone']}</strong>
-                        </div>
-                        <div class="card-actions">
-                            {call_btn}
-                            {pdf_btn}
-                        </div>
-                    </div>
-                """, unsafe_allow_html=True)
-    else:
-        st.dataframe(
-            filtered_df[display_cols],
-            use_container_width=True,
-            hide_index=True,
-            height=580,
-            column_config={
-                "pdf_url": st.column_config.LinkColumn("RERA PDF", display_text="Open PDF"),
-                "project_name": "Project",
-                "promoter": "Promoter",
-                "address": "Site Address",
-                "district": "District",
-                "site_contact_name": "Site Contact",
-                "site_designation": "Role",
-                "site_phone": "Site Mobile",
-                "reg_date": "Reg. Date",
-                "completion_date": "Completion",
-            },
-        )
-
-# --- LEFT COLUMN: Hero Coverage Card + Top Districts ---
-with left_col:
-    coverage_pct = round((verified_contacts / total_matching) * 100, 1) if total_matching > 0 else 0.0
+    # Hero Coverage Card
     st.markdown(f"""
         <div class="hero-card">
             <div class="hero-label">Data Health</div>
@@ -438,3 +332,57 @@ with left_col:
                 <div class="mini-badge">RERA</div>
             </div>
         """, unsafe_allow_html=True)
+
+# --- RIGHT COLUMN: Header, KPIs, and 2-Column Card Grid ---
+with right_col:
+    hdr_left, hdr_right = st.columns([1.4, 1])
+    with hdr_left:
+        st.markdown("<h3 style='margin:0; font-weight:700;'>Active Projects</h3>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:0.85rem; color:#8A8A84; margin-bottom:18px;'>Verified site-office contacts extracted from Assam RERA filings</div>", unsafe_allow_html=True)
+    with hdr_right:
+        st.markdown(f"""
+            <div class="kpi-row">
+                <div class="kpi-item">
+                    <div class="kpi-label">Projects</div>
+                    <div class="kpi-value">{total_matching:,}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">Site Contacts</div>
+                    <div class="kpi-value">{verified_contacts:,} <span class="kpi-sub">of {total_matching:,}</span></div>
+                </div>
+            </div>
+        """, unsafe_allow_html=True)
+
+    if filtered_df.empty:
+        st.info("No projects match your filters. Try clearing the search box.")
+    else:
+        cards_df = filtered_df.head(40)
+        if len(filtered_df) > 40:
+            st.caption(f"Showing top 40 of {len(filtered_df)} projects. Use Search or '+ Export CSV' for the full list.")
+
+        c_cols = st.columns(2, gap="medium")
+        for idx, (_, row) in enumerate(cards_df.iterrows()):
+            pdf_btn = (
+                f'<a class="btn-outline" href="{row["pdf_url"]}" target="_blank">RERA PDF ↗</a>'
+                if row["pdf_url"] else ""
+            )
+            with c_cols[idx % 2]:
+                st.markdown(f"""
+                    <div class="lead-card">
+                        <div class="lead-header">
+                            <div class="lead-name">{row['project_name']}</div>
+                            <div class="lead-meta">Comp: {row['completion_date']}</div>
+                        </div>
+                        <div class="lead-body">
+                            <strong>{row['promoter']}</strong><br>
+                            {row['address']}
+                        </div>
+                        <div class="contact-highlight">
+                            <strong>{row['site_contact_name']}</strong> · {row['site_designation']}<br>
+                            📞 <strong>{row['site_phone']}</strong>
+                        </div>
+                        <div>
+                            {pdf_btn}
+                        </div>
+                    </div>
+                """, unsafe_allow_html=True)
